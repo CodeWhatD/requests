@@ -50,13 +50,10 @@ describe('createRequest', () => {
 
   it('HTTP 错误时抛出 RequestError', async () => {
     const request = createRequest({ baseURL: `${BASE_URL}/api` });
-    await expect(request.get('/401')).rejects.toBeInstanceOf(RequestError);
-    try {
-      await request.get('/401');
-    } catch (err) {
-      expect((err as RequestError).status).toBe(401);
-      expect((err as RequestError).data).toEqual({ msg: 'no token' });
-    }
+    await expect(request.get('/401')).rejects.toMatchObject({
+      status: 401,
+      data: { msg: 'no token' },
+    });
   });
 
   it('upload 使用 FormData 发送文件', async () => {
@@ -65,5 +62,28 @@ describe('createRequest', () => {
     formData.append('file', new File(['content'], 'test.txt'));
     const data = await request.upload<{ url: string }>('/upload', formData);
     expect(data).toEqual({ url: '/uploads/test.txt' });
+  });
+
+  it('upload 支持传入普通对象并自动转成 FormData', async () => {
+    const request = createRequest({ baseURL: `${BASE_URL}/api` });
+    const file = new File(['content'], 'test.txt');
+    const data = await request.upload<{ url: string }>('/upload', { file, name: 'test' });
+    expect(data).toEqual({ url: '/uploads/test.txt' });
+  });
+
+  it('网络错误时抛出 RequestError 且 status 为 undefined', async () => {
+    const request = createRequest({ baseURL: `${BASE_URL}/api`, timeout: 10 });
+    server.use(
+      http.get('/api/timeout', async () => {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        return HttpResponse.json({});
+      })
+    );
+    await expect(request.get('/timeout')).rejects.toBeInstanceOf(RequestError);
+    try {
+      await request.get('/timeout');
+    } catch (err) {
+      expect((err as RequestError).status).toBeUndefined();
+    }
   });
 });

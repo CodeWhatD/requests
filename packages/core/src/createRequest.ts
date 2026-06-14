@@ -9,7 +9,15 @@ function toFormData(data: unknown): FormData {
   const formData = new FormData();
   if (data && typeof data === 'object') {
     Object.entries(data as Record<string, unknown>).forEach(([key, value]) => {
-      if (value instanceof Blob) {
+      if (Array.isArray(value)) {
+        value.forEach((item) => {
+          if (item instanceof Blob) {
+            formData.append(key, item);
+          } else if (item !== undefined && item !== null) {
+            formData.append(key, String(item));
+          }
+        });
+      } else if (value instanceof Blob) {
         formData.append(key, value);
       } else if (value !== undefined && value !== null) {
         formData.append(key, String(value));
@@ -48,12 +56,7 @@ export function createRequest(config: RequestConfig = {}): RequestInstance {
   request.patch = instance.patch.bind(instance) as RequestInstance['patch'];
   request.delete = instance.delete.bind(instance) as RequestInstance['delete'];
   request.upload = (async (url: string, data?: unknown, config?: RequestConfig) => {
-    return instance.post(url, toFormData(data), {
-      ...config,
-      headers: {
-        ...config?.headers,
-      },
-    });
+    return instance.post(url, toFormData(data), config);
   }) as RequestInstance['upload'];
   request.instance = instance;
   request.interceptors = instance.interceptors;
