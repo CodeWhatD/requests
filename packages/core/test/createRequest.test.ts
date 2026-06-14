@@ -68,6 +68,16 @@ describe('createRequest', () => {
     expect(data.received).toContain('test.txt');
   });
 
+  it('upload 清除小写的 content-type', async () => {
+    const request = createRequest({ baseURL: `${BASE_URL}/api` });
+    const formData = new FormData();
+    formData.append('file', new File(['content'], 'test.txt'));
+    const data = await request.upload<{ received: string[] }>('/upload', formData, {
+      headers: { 'content-type': 'application/json' },
+    });
+    expect(data.received).toContain('test.txt');
+  });
+
   it('upload 支持传入普通对象并自动转成 FormData', async () => {
     const request = createRequest({ baseURL: `${BASE_URL}/api` });
     const file = new File(['content'], 'test.txt');

@@ -2,6 +2,11 @@ import axios, { AxiosInstance } from 'axios';
 import { RequestError } from './error';
 import type { RequestConfig, RequestInstance } from './types';
 
+/**
+ * 将普通对象转换成 FormData。
+ * 支持 Blob/File、数组、字符串、数字。
+ * 不处理嵌套对象，嵌套对象会被转成 `[object Object]`。
+ */
 function toFormData(data: unknown): FormData {
   if (data instanceof FormData) {
     return data;
@@ -59,7 +64,12 @@ export function createRequest(config: RequestConfig = {}): RequestInstance {
     const uploadConfig: RequestConfig = { ...config };
     if (uploadConfig.headers) {
       const headers = { ...uploadConfig.headers } as Record<string, unknown>;
-      delete headers['Content-Type'];
+      const contentTypeKey = Object.keys(headers).find(
+        (k) => k.toLowerCase() === 'content-type'
+      );
+      if (contentTypeKey) {
+        delete headers[contentTypeKey];
+      }
       uploadConfig.headers = headers;
     }
     return instance.post(url, toFormData(data), uploadConfig);
