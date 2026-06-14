@@ -1,0 +1,62 @@
+import axios, { AxiosInstance } from 'axios';
+import { RequestError } from './error';
+import type { RequestConfig, RequestInstance } from './types';
+
+function toFormData(data: unknown): FormData {
+  if (data instanceof FormData) {
+    return data;
+  }
+  const formData = new FormData();
+  if (data && typeof data === 'object') {
+    Object.entries(data as Record<string, unknown>).forEach(([key, value]) => {
+      if (value instanceof Blob) {
+        formData.append(key, value);
+      } else if (value !== undefined && value !== null) {
+        formData.append(key, String(value));
+      }
+    });
+  }
+  return formData;
+}
+
+export function createRequest(config: RequestConfig = {}): RequestInstance {
+  const instance: AxiosInstance = axios.create(config);
+
+  instance.interceptors.response.use(
+    (res) => res.data,
+    (err) => {
+      const status = err.response?.status;
+      const data = err.response?.data;
+      const message = err.message || 'Request failed';
+      return Promise.reject(new RequestError(message, { status, data }));
+    }
+  );
+
+  const request = ((
+    urlOrConfig: string | RequestConfig,
+    config?: RequestConfig
+  ) => {
+    if (typeof urlOrConfig === 'string') {
+      return instance.request({ url: urlOrConfig, ...config });
+    }
+    return instance.request(urlOrConfig);
+  }) as RequestInstance;
+
+  request.get = instance.get.bind(instance) as RequestInstance['get'];
+  request.post = instance.post.bind(instance) as RequestInstance['post'];
+  request.put = instance.put.bind(instance) as RequestInstance['put'];
+  request.patch = instance.patch.bind(instance) as RequestInstance['patch'];
+  request.delete = instance.delete.bind(instance) as RequestInstance['delete'];
+  request.upload = (async (url: string, data?: unknown, config?: RequestConfig) => {
+    return instance.post(url, toFormData(data), {
+      ...config,
+      headers: {
+        ...config?.headers,
+      },
+    });
+  }) as RequestInstance['upload'];
+  request.instance = instance;
+  request.interceptors = instance.interceptors;
+
+  return request;
+}
