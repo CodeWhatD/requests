@@ -2,6 +2,7 @@
   "name": "@zj/requests",
   "version": "0.1.0",
   "description": "公司内部 HTTP 请求工具库",
+  "packageManager": "pnpm@10.0.0",
   "type": "module",
   "exports": {
     ".": {
