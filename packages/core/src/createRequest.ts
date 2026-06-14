@@ -70,7 +70,7 @@ export function createRequest(config: RequestConfig = {}): RequestInstance {
       if (contentTypeKey) {
         delete headers[contentTypeKey];
       }
-      uploadConfig.headers = headers;
+      uploadConfig.headers = headers as any;
     }
     return instance.post(url, toFormData(data), uploadConfig);
   }) as RequestInstance['upload'];
