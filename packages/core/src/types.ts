@@ -10,7 +10,7 @@ export interface RequestInstance {
   put<T = unknown>(url: string, data?: unknown, config?: RequestConfig): Promise<T>;
   patch<T = unknown>(url: string, data?: unknown, config?: RequestConfig): Promise<T>;
   delete<T = unknown>(url: string, config?: RequestConfig): Promise<T>;
-  upload<T = unknown>(url: string, data: FormData, config?: RequestConfig): Promise<T>;
+  upload<T = unknown>(url: string, data?: unknown, config?: RequestConfig): Promise<T>;
   instance: AxiosInstance;
   interceptors: AxiosInstance['interceptors'];
 }
