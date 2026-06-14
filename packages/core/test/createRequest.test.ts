@@ -14,8 +14,13 @@ const server = setupServer(
   }),
   http.post(`${BASE_URL}/api/upload`, async ({ request }) => {
     const formData = await request.formData();
-    const file = formData.get('file') as File;
-    return HttpResponse.json({ url: `/uploads/${file.name}` });
+    const received: string[] = [];
+    const fields: string[] = [];
+    formData.forEach((value, key) => {
+      fields.push(key);
+      received.push(value instanceof File ? value.name : String(value));
+    });
+    return HttpResponse.json({ received, fields });
   }),
   http.get(`${BASE_URL}/api/401`, () => HttpResponse.json({ msg: 'no token' }, { status: 401 }))
 );
@@ -50,9 +55,8 @@ describe('createRequest', () => {
 
   it('HTTP 错误时抛出 RequestError', async () => {
     const request = createRequest({ baseURL: `${BASE_URL}/api` });
-    await expect(request.get('/401')).rejects.toMatchObject({
-      status: 401,
-      data: { msg: 'no token' },
+    await expect(request.get('/401')).rejects.toSatisfy((err: unknown) => {
+      return err instanceof RequestError && err.status === 401 && err.data?.msg === 'no token';
     });
   });
 
@@ -60,15 +64,30 @@ describe('createRequest', () => {
     const request = createRequest({ baseURL: `${BASE_URL}/api` });
     const formData = new FormData();
     formData.append('file', new File(['content'], 'test.txt'));
-    const data = await request.upload<{ url: string }>('/upload', formData);
-    expect(data).toEqual({ url: '/uploads/test.txt' });
+    const data = await request.upload<{ received: string[] }>('/upload', formData);
+    expect(data.received).toContain('test.txt');
   });
 
   it('upload 支持传入普通对象并自动转成 FormData', async () => {
     const request = createRequest({ baseURL: `${BASE_URL}/api` });
     const file = new File(['content'], 'test.txt');
-    const data = await request.upload<{ url: string }>('/upload', { file, name: 'test' });
-    expect(data).toEqual({ url: '/uploads/test.txt' });
+    const data = await request.upload<{ received: string[] }>('/upload', { file, name: 'test' });
+    expect(data.received).toContain('test.txt');
+  });
+
+  it('upload 支持数组字段', async () => {
+    const request = createRequest({ baseURL: `${BASE_URL}/api` });
+    const data = await request.upload<{ received: string[] }>('/upload', { tags: ['a', 'b'] });
+    expect(data.received).toContain('a');
+    expect(data.received).toContain('b');
+  });
+
+  it('upload 过滤 null 和 undefined 字段', async () => {
+    const request = createRequest({ baseURL: `${BASE_URL}/api` });
+    const data = await request.upload<{ fields: string[] }>('/upload', { a: null, b: undefined, c: 'x' });
+    expect(data.fields).not.toContain('a');
+    expect(data.fields).not.toContain('b');
+    expect(data.fields).toContain('c');
   });
 
   it('网络错误时抛出 RequestError 且 status 为 undefined', async () => {
@@ -79,11 +98,8 @@ describe('createRequest', () => {
         return HttpResponse.json({});
       })
     );
-    await expect(request.get('/timeout')).rejects.toBeInstanceOf(RequestError);
-    try {
-      await request.get('/timeout');
-    } catch (err) {
-      expect((err as RequestError).status).toBeUndefined();
-    }
+    await expect(request.get('/timeout')).rejects.toSatisfy((err: unknown) => {
+      return err instanceof RequestError && err.status === undefined;
+    });
   });
 });

@@ -56,7 +56,13 @@ export function createRequest(config: RequestConfig = {}): RequestInstance {
   request.patch = instance.patch.bind(instance) as RequestInstance['patch'];
   request.delete = instance.delete.bind(instance) as RequestInstance['delete'];
   request.upload = (async (url: string, data?: unknown, config?: RequestConfig) => {
-    return instance.post(url, toFormData(data), config);
+    const uploadConfig: RequestConfig = { ...config };
+    if (uploadConfig.headers) {
+      const headers = { ...uploadConfig.headers } as Record<string, unknown>;
+      delete headers['Content-Type'];
+      uploadConfig.headers = headers;
+    }
+    return instance.post(url, toFormData(data), uploadConfig);
   }) as RequestInstance['upload'];
   request.instance = instance;
   request.interceptors = instance.interceptors;
