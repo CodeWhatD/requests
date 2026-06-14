@@ -22,6 +22,10 @@ const server = setupServer(
     });
     return HttpResponse.json({ received, fields });
   }),
+  http.get(`${BASE_URL}/api/timeout`, async () => {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    return HttpResponse.json({});
+  }),
   http.get(`${BASE_URL}/api/401`, () => HttpResponse.json({ msg: 'no token' }, { status: 401 }))
 );
 
@@ -102,12 +106,6 @@ describe('createRequest', () => {
 
   it('网络错误时抛出 RequestError 且 status 为 undefined', async () => {
     const request = createRequest({ baseURL: `${BASE_URL}/api`, timeout: 10 });
-    server.use(
-      http.get('/api/timeout', async () => {
-        await new Promise((resolve) => setTimeout(resolve, 100));
-        return HttpResponse.json({});
-      })
-    );
     await expect(request.get('/timeout')).rejects.toSatisfy((err: unknown) => {
       return err instanceof RequestError && err.status === undefined;
     });

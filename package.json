@@ -7,18 +7,18 @@
   "exports": {
     ".": {
       "types": "./dist/core/index.d.ts",
-      "import": "./dist/core/index.es.js",
-      "require": "./dist/core/index.cjs.js"
+      "import": "./dist/core/index.mjs",
+      "require": "./dist/core/index.cjs"
     },
     "./react": {
       "types": "./dist/react/index.d.ts",
-      "import": "./dist/react/index.es.js",
-      "require": "./dist/react/index.cjs.js"
+      "import": "./dist/react/index.mjs",
+      "require": "./dist/react/index.cjs"
     },
     "./vue": {
       "types": "./dist/vue/index.d.ts",
-      "import": "./dist/vue/index.es.js",
-      "require": "./dist/vue/index.cjs.js"
+      "import": "./dist/vue/index.mjs",
+      "require": "./dist/vue/index.cjs"
     }
   },
   "files": [

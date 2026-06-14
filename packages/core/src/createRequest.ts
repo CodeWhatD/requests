@@ -64,12 +64,11 @@ export function createRequest(config: RequestConfig = {}): RequestInstance {
     const uploadConfig: RequestConfig = { ...config };
     if (uploadConfig.headers) {
       const headers = { ...uploadConfig.headers } as Record<string, unknown>;
-      const contentTypeKey = Object.keys(headers).find(
-        (k) => k.toLowerCase() === 'content-type'
-      );
-      if (contentTypeKey) {
-        delete headers[contentTypeKey];
-      }
+      Object.keys(headers).forEach((k) => {
+        if (k.toLowerCase() === 'content-type') {
+          delete headers[k];
+        }
+      });
       uploadConfig.headers = headers as any;
     }
     return instance.post(url, toFormData(data), uploadConfig);

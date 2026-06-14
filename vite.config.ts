@@ -39,7 +39,7 @@ export default defineConfig({
         '@zj/requests',
       ],
       output: {
-        entryFileNames: '[name]/index.[format].js',
+        entryFileNames: '[name]/index.[format]',
       },
     },
   },

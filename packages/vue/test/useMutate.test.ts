@@ -20,11 +20,14 @@ describe('useMutate', () => {
 
     const Component = defineComponent({
       setup() {
-        const { mutate, isPending } = useMutate(createUser);
-        return { mutate, isPending };
+        const { mutate, data } = useMutate(createUser);
+        return { mutate, data };
       },
       render() {
-        return h('button', { onClick: () => this.mutate({ name: 'Tom' }) }, 'mutate');
+        return h('div', [
+          h('button', { onClick: () => this.mutate({ name: 'Tom' }) }, 'mutate'),
+          h('span', JSON.stringify(this.data)),
+        ]);
       },
     });
 
@@ -32,7 +35,8 @@ describe('useMutate', () => {
     await wrapper.find('button').trigger('click');
     await wrapper.vm.$nextTick();
     await new Promise((r) => setTimeout(r, 0));
-    expect(wrapper.text()).toContain('mutate');
+    await wrapper.vm.$nextTick();
+    expect(wrapper.text()).toContain('Tom');
   });
 
   it('mutation 错误时返回 error', async () => {
